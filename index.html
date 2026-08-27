@@ -516,6 +516,12 @@ try {
     db = firebase.firestore();
     db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn("Persistencia offline no disponible:", err.code));
     firebaseReady = true;
+    // Procesa el resultado si el usuario vuelve de un login por redirección (fallback en navegadores sin soporte de popup)
+    auth.getRedirectResult().catch(err => {
+      console.error("Error procesando resultado de redirect:", err);
+      const st = document.getElementById("authStatus");
+      if (st) st.textContent = "No se pudo completar el login (" + (err.code || err.message) + ").";
+    });
   } else {
     console.warn("Firebase SDK no cargó — modo local sin sincronización.");
   }
@@ -576,6 +582,12 @@ if (_googleSignInBtn) _googleSignInBtn.onclick = () => {
       document.getElementById("authStatus").textContent = "Tu navegador bloqueó la ventana emergente. Permite popups para este sitio e inténtalo de nuevo.";
     } else if (err.code === "auth/cancelled-popup-request" || err.code === "auth/popup-closed-by-user") {
       document.getElementById("authStatus").textContent = "";
+    } else if (err.code === "auth/operation-not-supported-in-this-environment") {
+      document.getElementById("authStatus").textContent = "Este navegador no admite la ventana emergente de login, probando con redirección…";
+      auth.signInWithRedirect(provider).catch(err2 => {
+        console.error(err2);
+        document.getElementById("authStatus").textContent = "No se pudo iniciar sesión (" + (err2.code || err2.message) + ").";
+      });
     } else {
       const detail = err.code || err.message || "desconocido";
       document.getElementById("authStatus").textContent = "No se completó el inicio de sesión (" + detail + "). Si tu navegador bloquea cookies de terceros, prueba desactivando esa protección para este sitio, o inténtalo desde Chrome.";
