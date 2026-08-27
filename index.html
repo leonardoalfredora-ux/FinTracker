@@ -574,8 +574,11 @@ if (_googleSignInBtn) _googleSignInBtn.onclick = () => {
     console.error(err);
     if (err.code === "auth/popup-blocked") {
       document.getElementById("authStatus").textContent = "Tu navegador bloqueó la ventana emergente. Permite popups para este sitio e inténtalo de nuevo.";
+    } else if (err.code === "auth/cancelled-popup-request" || err.code === "auth/popup-closed-by-user") {
+      document.getElementById("authStatus").textContent = "";
     } else {
-      document.getElementById("authStatus").textContent = "No se completó el inicio de sesión, inténtalo de nuevo.";
+      const detail = err.code || err.message || "desconocido";
+      document.getElementById("authStatus").textContent = "No se completó el inicio de sesión (" + detail + "). Si tu navegador bloquea cookies de terceros, prueba desactivando esa protección para este sitio, o inténtalo desde Chrome.";
     }
   });
 };
